@@ -9,9 +9,11 @@ import (
 
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/bi"
+	"app/models"
 	"app/services"
 )
 
@@ -86,4 +88,43 @@ func sinkronkanKursTransaksi(ctx context.Context, mataUang string, dari, sampai 
 	}
 
 	return nil
+}
+
+func KursTerbaru(ctx context.Context) (Hasil[[]models.KursTransaksi], error) {
+	semua, err := db.Select[models.KursTransaksi](ctx, `
+		select k.* from kurs_transaksi k
+		join (select mata_uang, max(tanggal) as tanggal from kurs_transaksi group by mata_uang) t
+			on t.mata_uang = k.mata_uang and t.tanggal = k.tanggal`)
+	if err != nil {
+		return Hasil[[]models.KursTransaksi]{}, err
+	}
+
+	terbaru := semua[:0]
+	for _, kurs := range semua {
+		if slices.Contains(bi.MataUang, kurs.MataUang) {
+			terbaru = append(terbaru, kurs)
+		}
+	}
+
+	if len(terbaru) == 0 {
+		return Hasil[[]models.KursTransaksi]{}, ErrSumberTidakTersedia
+	}
+
+	slices.SortFunc(terbaru, func(a, b models.KursTransaksi) int {
+		return slices.Index(bi.MataUang, a.MataUang) - slices.Index(bi.MataUang, b.MataUang)
+	})
+
+	usang, err := cache.Has(ctx, kunciKursGagal)
+	if err != nil {
+		usang = false
+	}
+
+	diambilPada := terbaru[0].DiambilPada
+	for _, kurs := range terbaru {
+		if kurs.DiambilPada.After(diambilPada) {
+			diambilPada = kurs.DiambilPada
+		}
+	}
+
+	return Hasil[[]models.KursTransaksi]{Data: terbaru, Usang: usang, DiambilPada: diambilPada}, nil
 }
