@@ -128,7 +128,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                 Lewati ke isi halaman
             </a>
 
-            <div className="mx-auto min-h-screen max-w-[76rem] bg-kertas font-sans text-base leading-7 text-tinta lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
+            <div className="mx-auto min-h-screen max-w-304 bg-kertas font-sans text-base leading-7 text-tinta lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
                 <header className="sticky top-0 z-20 border-b border-garis bg-kertas px-5 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:px-0 lg:py-10">
                     <div className="flex min-h-14 items-center justify-between gap-3 lg:mb-4 lg:min-h-0">
                         <a href="#" className="text-lg font-semibold tracking-tight whitespace-nowrap hover:underline">
@@ -154,11 +154,11 @@ export default function Dokumentasi({ baseUrl }: Props) {
                 </header>
 
                 <main id="isi" className="min-w-0 px-5 pt-14 pb-24 lg:px-0 lg:pt-16">
-                    <div className="max-w-[52rem]">
+                    <div className="max-w-208">
                         <h1 className="max-w-[16ch] text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
                             Cuaca dan gempa BMKG dalam satu API JSON
                         </h1>
-                        <p className="mt-5 max-w-[38rem] text-lg">
+                        <p className="mt-5 max-w-152 text-lg">
                             Prakiraan cuaca per kelurahan dan gempa terbaru dari BMKG, dengan format respons yang
                             seragam. Tidak perlu API key.
                         </p>
@@ -167,7 +167,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </div>
 
                         <Bagian id="mulai" judul="Mulai">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Semua endpoint memakai metode <Kode>GET</Kode> dan mengembalikan JSON. Semua waktu dalam
                                 UTC, ditandai akhiran <Kode>Z</Kode>.
                             </p>
@@ -200,7 +200,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             </ul>
 
                             <Sub>Bentuk respons</Sub>
-                            <p className="mt-2 max-w-[40rem]">
+                            <p className="mt-2 max-w-160">
                                 Endpoint gempa terbaru dan cuaca membungkus hasilnya dalam empat kunci ini. Riwayat
                                 gempa memuat <Kode>sumber</Kode> dan <Kode>data</Kode>. Pencarian wilayah hanya memuat{' '}
                                 <Kode>data</Kode>, karena kode wilayahnya berasal dari Kepmendagri, bukan BMKG.
@@ -209,7 +209,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="gempa-terbaru" judul="Gempa terbaru" request="/api/gempa/terbaru">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Gempa terbaru yang dilaporkan BMKG. Hasilnya disimpan sementara selama 1 menit, dan
                                 server memantau BMKG setiap 5 menit.
                             </p>
@@ -228,7 +228,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="riwayat-gempa" judul="Riwayat gempa" request="/api/gempa">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Gempa yang sudah tersimpan di server, yang terbaru lebih dulu. Satu halaman berisi 15
                                 gempa. Entri di <Kode>data.data</Kode> berbentuk sama seperti isi data pada gempa
                                 terbaru.
@@ -268,7 +268,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="cari-wilayah" judul="Cari wilayah" request="/api/wilayah?q=">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Mencari kelurahan atau desa menurut nama kelurahan, kecamatan, atau kota. Huruf besar
                                 dan kecil dianggap sama. Hasilnya berurutan menurut nama, lalu kode, 15 per halaman.
                                 Pilih satu kelurahan, lalu pakai <Kode>kode</Kode>-nya untuk meminta prakiraan cuaca.
@@ -315,12 +315,12 @@ export default function Dokumentasi({ baseUrl }: Props) {
                                 ]}
                             />
                             <Sub>Isi data</Sub>
-                            <p className="mt-2 max-w-[40rem]">
+                            <p className="mt-2 max-w-160">
                                 Bidang paginasi sama seperti riwayat gempa. Setiap entri di <Kode>data.data</Kode>{' '}
                                 berisi:
                             </p>
                             <DaftarRincian butir={bidangWilayah} />
-                            <p className="mt-4 max-w-[40rem] text-sm text-redam">
+                            <p className="mt-4 max-w-160 text-sm text-redam">
                                 Kode dan nama wilayah mengikuti Kepmendagri No. 100.1.1-6117 Tahun 2022, acuan yang sama
                                 dengan BMKG.
                             </p>
@@ -329,7 +329,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="prakiraan-cuaca" judul="Prakiraan cuaca" request="/api/cuaca/{kode}">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Prakiraan cuaca BMKG untuk satu kelurahan. <Kode>kode</Kode> diambil dari hasil
                                 pencarian wilayah. Hasilnya disimpan sementara selama 10 menit, jadi permintaan berulang
                                 tidak membebani BMKG.
@@ -368,16 +368,16 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="data-usang" judul="Data usang">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Jika BMKG tidak bisa dihubungi, endpoint gempa terbaru dan cuaca tetap menjawab dengan
                                 salinan terakhir yang tersimpan. Respons seperti ini berstatus 200 dengan{' '}
                                 <Kode>usang</Kode> bernilai <Kode>true</Kode>, dan <Kode>diambil_pada</Kode> menunjukkan
                                 kapan salinan itu diambil dari BMKG.
                             </p>
-                            <div className="mt-4 max-w-[28rem]">
+                            <div className="mt-4 max-w-md">
                                 <KodeBlok json isi={bentukUsang} label="Bentuk respons usang" />
                             </div>
-                            <p className="mt-4 max-w-[40rem]">
+                            <p className="mt-4 max-w-160">
                                 Jika belum ada salinan sama sekali, jawabannya 503. Salinan cuaca dihapus setelah 30
                                 hari, jadi periksa <Kode>diambil_pada</Kode> sebelum memakai data usang. Setelah satu
                                 permintaan ke BMKG gagal, server menunggu 30 detik sebelum mencoba lagi untuk data yang
@@ -386,13 +386,13 @@ export default function Dokumentasi({ baseUrl }: Props) {
                         </Bagian>
 
                         <Bagian id="batas-laju" judul="Batas laju">
-                            <p className="mt-3 max-w-[40rem]">
+                            <p className="mt-3 max-w-160">
                                 Setiap alamat IP boleh mengirim 30 permintaan per menit ke semua endpoint{' '}
                                 <Kode>/api</Kode>. Kuota pulih sedikit demi sedikit, bukan sekaligus di akhir menit.
                                 Setiap respons memuat header <Kode>X-RateLimit-Limit</Kode> dan{' '}
                                 <Kode>X-RateLimit-Remaining</Kode>.
                             </p>
-                            <p className="mt-4 max-w-[40rem]">
+                            <p className="mt-4 max-w-160">
                                 Jika kuota habis, server menjawab 429 dengan header <Kode>Retry-After</Kode> berisi
                                 jumlah detik yang harus ditunggu.
                             </p>
@@ -400,18 +400,18 @@ export default function Dokumentasi({ baseUrl }: Props) {
 
                         <Bagian id="kode-status" judul="Kode status">
                             <DaftarStatus butir={statusUmum} />
-                            <p className="mt-6 max-w-[40rem]">
+                            <p className="mt-6 max-w-160">
                                 Galat berbentuk JSON dengan kunci <Kode>message</Kode>. Galat validasi juga memuat{' '}
                                 <Kode>errors</Kode> per parameter.
                             </p>
-                            <div className="mt-4 grid max-w-[40rem] gap-4">
+                            <div className="mt-4 grid max-w-160 gap-4">
                                 <KodeBlok json isi={contohGalat404} label="Contoh galat 404" />
                                 <KodeBlok json isi={contohGalat400} label="Contoh galat 400" />
                             </div>
                         </Bagian>
 
                         <footer className="mt-24 border-t border-garis pt-6 text-sm text-redam">
-                            <p className="max-w-[40rem]">
+                            <p className="max-w-160">
                                 Data cuaca dan gempa bersumber dari{' '}
                                 <a
                                     href="https://www.bmkg.go.id"

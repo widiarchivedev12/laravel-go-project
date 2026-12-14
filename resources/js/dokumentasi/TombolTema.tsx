@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export function TombolTema() {
@@ -26,9 +27,9 @@ export function TombolTema() {
             role="switch"
             aria-checked={gelap}
             onClick={ubah}
-            className="min-h-11 rounded-sm border border-garis px-3 text-sm font-medium hover:bg-permukaan active:bg-garis sm:min-h-9"
+            className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-garis px-3 text-sm font-medium hover:bg-permukaan active:bg-garis sm:min-h-9"
         >
-            Mode gelap: {gelap ? 'aktif' : 'mati'}
+            {gelap ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
         </button>
     );
 }

@@ -49,7 +49,7 @@ export function KodeBlok({ isi, label, json = false, tinggiMaks = false }: Props
             tabIndex={0}
             aria-label={label}
             className={`kode-blok max-w-full overflow-x-auto rounded-md bg-kode-latar p-4 font-mono text-[0.8125rem] leading-6 text-kode-teks ${
-                tinggiMaks ? 'max-h-[28rem] overflow-y-auto' : ''
+                tinggiMaks ? 'max-h-112 overflow-y-auto' : ''
             }`}
         >
             <code>{json ? sorotJson(isi) : isi}</code>

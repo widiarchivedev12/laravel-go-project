@@ -5,7 +5,7 @@ export function DaftarRincian({ butir }: { butir: Rincian[] }) {
         <dl className="mt-4 grid gap-y-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-6">
             {butir.map((b) => (
                 <div key={b.nama} className="contents">
-                    <dt className="font-mono text-[0.875rem] font-medium break-words">{b.nama}</dt>
+                    <dt className="font-mono text-[0.875rem] font-medium wrap-break-word">{b.nama}</dt>
                     <dd className="-mt-3 sm:mt-0">
                         <span className="block text-sm text-redam">{b.tipe}</span>
                         <span className="block">{b.keterangan}</span>
