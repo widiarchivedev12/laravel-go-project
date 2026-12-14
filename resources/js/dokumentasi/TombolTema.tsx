@@ -25,6 +25,8 @@ export function TombolTema() {
         <button
             type="button"
             role="switch"
+            aria-label="Mode gelap"
+            title="Mode gelap"
             aria-checked={gelap}
             onClick={ubah}
             className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-garis px-3 text-sm font-medium hover:bg-permukaan active:bg-garis sm:min-h-9"
