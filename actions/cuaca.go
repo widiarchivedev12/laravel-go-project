@@ -15,12 +15,19 @@ import (
 )
 
 func Cuaca(ctx context.Context, wilayah models.Wilayah) (Hasil[models.PrakiraanCuaca], error) {
-	hasil, err := cache.Remember(ctx, "cuaca:"+wilayah.Kode, 10*time.Minute, func(ctx context.Context) (Hasil[models.PrakiraanCuaca], error) {
+	kunci := "cuaca:" + wilayah.Kode
+	if barusajaGagal(ctx, kunci) {
+		return cuacaUsang(ctx, wilayah.Kode)
+	}
+
+	hasil, err := cache.Remember(ctx, kunci, 10*time.Minute, func(ctx context.Context) (Hasil[models.PrakiraanCuaca], error) {
 		return ambilCuaca(ctx, wilayah.Kode)
 	})
 	if err == nil {
 		return hasil, nil
 	}
+
+	catatGagal(ctx, kunci)
 
 	return cuacaUsang(ctx, wilayah.Kode)
 }

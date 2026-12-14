@@ -95,3 +95,23 @@ func TestPantauGempaDijadwalkan(t *testing.T) {
 
 	client.Command("schedule:list").AssertSuccessful().AssertOutputContains("pantau-gempa")
 }
+
+func TestSinkronkanGempaMemperbaruiGempaYangDirevisiBMKG(t *testing.T) {
+	client := tests.New(t)
+	feed := fixture(t, "bmkg/autogempa.json")
+	revisi := strings.Replace(feed, `"Magnitude":"5.4"`, `"Magnitude":"5.6"`, 1)
+	revisi = strings.Replace(revisi, `"Coordinates":"3.00,126.81"`, `"Coordinates":"3.05,126.90"`, 1)
+	httpclienttest.New(client).Respond("data.bmkg.go.id/*", httpclienttest.NewSequence(
+		httpclienttest.Text(feed),
+		httpclienttest.Text(revisi),
+	))
+
+	for range 2 {
+		if _, err := actions.SinkronkanGempa(client.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.AssertDatabaseCount("gempa", 1)
+	client.AssertDatabaseHas("gempa", db.Values{"magnitudo": 5.6, "lintang": 3.05, "bujur": 126.90})
+}

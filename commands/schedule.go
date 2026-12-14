@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/model"
@@ -16,7 +17,7 @@ const retensiSnapshotCuacaHari = 30
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("inspire").Hourly()
 
-	s.Call("pantau-gempa", PantauGempa).EveryFiveMinutes().WithoutOverlapping()
+	s.Call("pantau-gempa", PantauGempa).EveryFiveMinutes().WithoutOverlappingFor(time.Minute)
 	s.Call("pangkas-snapshot-cuaca", PangkasSnapshotCuaca).Daily()
 }
 

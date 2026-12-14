@@ -23,6 +23,10 @@ type Hasil[T any] struct {
 var ErrSumberTidakTersedia = errors.New("sumber tidak tersedia dan belum ada snapshot")
 
 func GempaTerbaru(ctx context.Context) (Hasil[models.Gempa], error) {
+	if barusajaGagal(ctx, "gempa:terbaru") {
+		return gempaUsang(ctx)
+	}
+
 	hasil, err := cache.Remember(ctx, "gempa:terbaru", time.Minute, func(ctx context.Context) (Hasil[models.Gempa], error) {
 		gempa, err := SinkronkanGempa(ctx)
 		if err != nil {
@@ -34,6 +38,8 @@ func GempaTerbaru(ctx context.Context) (Hasil[models.Gempa], error) {
 	if err == nil {
 		return hasil, nil
 	}
+
+	catatGagal(ctx, "gempa:terbaru")
 
 	return gempaUsang(ctx)
 }
@@ -57,9 +63,11 @@ func SinkronkanGempa(ctx context.Context) (models.Gempa, error) {
 		return models.Gempa{}, err
 	}
 
-	gempa, _, err := model.FirstOrCreate[models.Gempa](ctx,
-		db.Values{"terjadi_pada": baru.TerjadiPada, "lintang": baru.Lintang, "bujur": baru.Bujur},
+	gempa, _, err := model.UpdateOrCreate[models.Gempa](ctx,
+		db.Values{"terjadi_pada": baru.TerjadiPada},
 		db.Values{
+			"lintang":      baru.Lintang,
+			"bujur":        baru.Bujur,
 			"magnitudo":    baru.Magnitudo,
 			"kedalaman_km": baru.KedalamanKm,
 			"lokasi":       baru.Lokasi,

@@ -123,3 +123,23 @@ func TestCuacaMenganggapHTMLSebagaiGagal(t *testing.T) {
 
 	client.GetJSON("/api/cuaca/31.71.03.1001").AssertOK().AssertJSONPath("usang", true)
 }
+
+func TestCuacaGagalTidakDipukuliTerusKeBMKG(t *testing.T) {
+	client := tests.New(t)
+	wilayahJakarta(t, client)
+	fake := httpclienttest.New(client).Respond("api.bmkg.go.id/*", httpclienttest.FailedConnection())
+
+	client.GetJSON("/api/cuaca/31.71.03.1001").AssertServiceUnavailable()
+	terkirim := len(fake.Sent())
+
+	client.GetJSON("/api/cuaca/31.71.03.1001").AssertServiceUnavailable()
+	if len(fake.Sent()) != terkirim {
+		t.Fatalf("permintaan kedua langsung memanggil BMKG lagi: %d -> %d", terkirim, len(fake.Sent()))
+	}
+
+	client.Travel(time.Minute)
+	client.GetJSON("/api/cuaca/31.71.03.1001").AssertServiceUnavailable()
+	if len(fake.Sent()) <= terkirim {
+		t.Fatal("setelah jeda, BMKG harus dicoba lagi")
+	}
+}

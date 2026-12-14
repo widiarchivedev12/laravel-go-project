@@ -108,3 +108,22 @@ func TestRiwayatGempaMenerimaHalamanTidakValid(t *testing.T) {
 	client.GetJSON("/api/gempa?page=0").AssertOK()
 	client.GetJSON("/api/gempa?page=abc").AssertOK()
 }
+
+func TestGempaTerbaruGagalTidakDipukuliTerusKeBMKG(t *testing.T) {
+	client := tests.New(t)
+	fake := httpclienttest.New(client).Respond("data.bmkg.go.id/*", httpclienttest.FailedConnection())
+
+	client.GetJSON("/api/gempa/terbaru").AssertServiceUnavailable()
+	terkirim := len(fake.Sent())
+
+	client.GetJSON("/api/gempa/terbaru").AssertServiceUnavailable()
+	if len(fake.Sent()) != terkirim {
+		t.Fatalf("permintaan kedua langsung memanggil BMKG lagi: %d -> %d", terkirim, len(fake.Sent()))
+	}
+
+	client.Travel(time.Minute)
+	client.GetJSON("/api/gempa/terbaru").AssertServiceUnavailable()
+	if len(fake.Sent()) <= terkirim {
+		t.Fatal("setelah jeda, BMKG harus dicoba lagi")
+	}
+}
