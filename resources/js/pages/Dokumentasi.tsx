@@ -1,37 +1,52 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import { DaftarIsi } from '../dokumentasi/DaftarIsi';
 import { Jejak } from '../dokumentasi/Jejak';
+import { Judul } from '../dokumentasi/Judul';
 import { KodeBlok } from '../dokumentasi/KodeBlok';
 import { PanelCoba } from '../dokumentasi/PanelCoba';
 import { DaftarRincian, DaftarStatus } from '../dokumentasi/Rincian';
 import { TombolSalin } from '../dokumentasi/TombolSalin';
 import { TombolTema } from '../dokumentasi/TombolTema';
+import { Tingkat, type TingkatJudul } from '../dokumentasi/tingkat';
 import {
     bagian,
     bentukUsang,
     bidangCuaca,
     bidangGempa,
+    bidangJisdor,
+    bidangKurs,
     bidangPaginasi,
     bidangWilayah,
     bungkus,
     contohCuaca,
     contohGalat400,
+    contohGalat400Tanggal,
     contohGalat404,
     contohGempaTerbaru,
+    contohJisdor,
+    contohKursTerbaru,
     contohRiwayatGempa,
+    contohRiwayatKurs,
     contohWilayah,
+    jumlahJisdorContoh,
+    jumlahKursContoh,
+    mataUangDidukung,
     ringkasan,
     statusCuaca,
     statusGempaTerbaru,
+    statusJisdor,
+    statusKursTerbaru,
     statusRiwayat,
+    statusRiwayatKurs,
     statusUmum,
     statusWilayah,
 } from '../dokumentasi/konten';
 
 interface Props {
+    nama: string;
     baseUrl: string;
 }
 
@@ -40,38 +55,75 @@ const CONTOH_NYATA = 'Contoh respons nyata, diambil 14 Des 2026.';
 function Bagian({
     id,
     judul,
+    tingkat = 2,
     request,
     children,
 }: {
     id: string;
     judul: string;
+    tingkat?: 2 | 3;
     request?: string;
     children: ReactNode;
 }) {
     return (
-        <section id={id} aria-labelledby={`${id}-judul`} className="pt-20">
-            <h2 id={`${id}-judul`} className="text-2xl font-semibold tracking-tight">
-                {judul}
-            </h2>
-            {request !== undefined && (
-                <p className="mt-3 font-mono text-base break-all">
-                    <span className="font-semibold">GET</span> <span className="font-medium">{request}</span>
-                </p>
-            )}
-            {children}
-        </section>
+        <Tingkat.Provider value={tingkat}>
+            <section id={id} aria-labelledby={`${id}-judul`} className={tingkat === 2 ? 'pt-20' : 'pt-16'}>
+                <Judul
+                    tingkat={tingkat}
+                    id={`${id}-judul`}
+                    className={
+                        tingkat === 2 ? 'text-2xl font-semibold tracking-tight' : 'text-xl font-semibold tracking-tight'
+                    }
+                >
+                    {judul}
+                </Judul>
+                {request !== undefined && (
+                    <p className="mt-3 font-mono text-base break-all">
+                        <span className="font-semibold">GET</span> <span className="font-medium">{request}</span>
+                    </p>
+                )}
+                {children}
+            </section>
+        </Tingkat.Provider>
+    );
+}
+
+function Kelompok({ id, judul, children }: { id: string; judul: string; children: ReactNode }) {
+    return (
+        <Tingkat.Provider value={2}>
+            <section id={id} aria-labelledby={`${id}-judul`} className="mt-24 border-t border-garis pt-10">
+                <Judul tingkat={2} id={`${id}-judul`} className="text-3xl font-semibold tracking-tight">
+                    {judul}
+                </Judul>
+                <p className="mt-3 max-w-160">{children}</p>
+            </section>
+        </Tingkat.Provider>
     );
 }
 
 function Sub({ children }: { children: ReactNode }) {
-    return <h3 className="mt-8 text-base font-semibold">{children}</h3>;
+    const induk = useContext(Tingkat);
+
+    return (
+        <Judul tingkat={Math.min(induk + 1, 5) as TingkatJudul} className="mt-8 text-base font-semibold">
+            {children}
+        </Judul>
+    );
 }
 
 function Kode({ children }: { children: ReactNode }) {
     return <code className="rounded-sm bg-permukaan px-1 py-0.5 font-mono text-[0.9em]">{children}</code>;
 }
 
-export default function Dokumentasi({ baseUrl }: Props) {
+function TautanBagian({ id, children }: { id: string; children: ReactNode }) {
+    return (
+        <a href={`#${id}`} className="underline underline-offset-4 hover:decoration-2">
+            {children}
+        </a>
+    );
+}
+
+export default function Dokumentasi({ nama, baseUrl }: Props) {
     const [aktif, setAktif] = useState<string>('mulai');
     const [buka, setBuka] = useState(false);
     const pemicu = useRef<HTMLButtonElement>(null);
@@ -114,10 +166,10 @@ export default function Dokumentasi({ baseUrl }: Props) {
 
     return (
         <>
-            <Head title="Dokumentasi API Wrapper BMKG">
+            <Head title={`Dokumentasi ${nama}`}>
                 <meta
                     name="description"
-                    content="Dokumentasi API prakiraan cuaca per kelurahan dan gempa terbaru dari BMKG: endpoint, parameter, contoh respons, dan batas laju."
+                    content={`Dokumentasi ${nama}: prakiraan cuaca dan gempa dari BMKG serta JISDOR dan kurs transaksi dari Bank Indonesia. Endpoint, parameter, contoh respons, dan batas laju.`}
                 />
             </Head>
 
@@ -132,7 +184,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                 <header className="sticky top-0 z-20 border-b border-garis bg-kertas px-5 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:px-0 lg:py-10">
                     <div className="flex min-h-14 items-center justify-between gap-3 lg:mb-4 lg:min-h-0">
                         <a href="#" className="text-lg font-semibold tracking-tight whitespace-nowrap hover:underline">
-                            Wrapper BMKG
+                            {nama}
                         </a>
                         <button
                             ref={pemicu}
@@ -156,11 +208,11 @@ export default function Dokumentasi({ baseUrl }: Props) {
                 <main id="isi" className="min-w-0 px-5 pt-14 pb-24 lg:px-0 lg:pt-16">
                     <div className="max-w-208">
                         <h1 className="max-w-[16ch] text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
-                            Cuaca dan gempa BMKG dalam satu API JSON
+                            Cuaca, gempa, dan kurs dalam satu API JSON
                         </h1>
                         <p className="mt-5 max-w-152 text-lg">
-                            Prakiraan cuaca per kelurahan dan gempa terbaru dari BMKG, dengan format respons yang
-                            seragam. Tidak perlu API key.
+                            Prakiraan cuaca per kelurahan dan gempa terbaru dari BMKG, serta kurs dari Bank Indonesia,
+                            dalam format respons yang seragam. Tidak perlu API key.
                         </p>
                         <div className="mt-10">
                             <Jejak />
@@ -170,6 +222,11 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             <p className="mt-3 max-w-160">
                                 Semua endpoint memakai metode <Kode>GET</Kode> dan mengembalikan JSON. Semua waktu dalam
                                 UTC, ditandai akhiran <Kode>Z</Kode>.
+                            </p>
+                            <p className="mt-3 max-w-160">
+                                {nama} punya dua fitur. <TautanBagian id="api-bmkg">API BMKG</TautanBagian> berisi
+                                prakiraan cuaca dan gempa dari BMKG. <TautanBagian id="api-kurs">API Kurs</TautanBagian>{' '}
+                                berisi JISDOR dan kurs transaksi dari Bank Indonesia.
                             </p>
 
                             <div className="mt-6 flex items-start gap-3">
@@ -183,32 +240,45 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             </div>
 
                             <Sub>Endpoint</Sub>
-                            <ul className="mt-2 border-t border-garis">
-                                {ringkasan.map((r) => (
-                                    <li key={r.path} className="border-b border-garis">
-                                        <a
-                                            href={`#${r.bagian}`}
-                                            className="grid min-h-12 items-center gap-x-6 gap-y-0.5 py-3 hover:bg-permukaan sm:grid-cols-[minmax(0,17rem)_1fr]"
-                                        >
-                                            <span className="font-mono text-[0.9375rem] font-medium break-all underline decoration-garis underline-offset-4">
-                                                {r.path}
-                                            </span>
-                                            <span className="text-redam">{r.fungsi}</span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
+                            {(['API BMKG', 'API Kurs'] as const).map((kelompok) => (
+                                <div key={kelompok} className="mt-4">
+                                    <p className="text-sm font-medium">{kelompok}</p>
+                                    <ul className="mt-1 border-t border-garis">
+                                        {ringkasan
+                                            .filter((r) => r.kelompok === kelompok)
+                                            .map((r) => (
+                                                <li key={r.path} className="border-b border-garis">
+                                                    <a
+                                                        href={`#${r.bagian}`}
+                                                        className="grid min-h-12 items-center gap-x-6 gap-y-0.5 py-3 hover:bg-permukaan sm:grid-cols-[minmax(0,17rem)_1fr]"
+                                                    >
+                                                        <span className="font-mono text-[0.9375rem] font-medium break-all underline decoration-garis underline-offset-4">
+                                                            {r.path}
+                                                        </span>
+                                                        <span className="text-redam">{r.fungsi}</span>
+                                                    </a>
+                                                </li>
+                                            ))}
+                                    </ul>
+                                </div>
+                            ))}
 
                             <Sub>Bentuk respons</Sub>
                             <p className="mt-2 max-w-160">
-                                Endpoint gempa terbaru dan cuaca membungkus hasilnya dalam empat kunci ini. Riwayat
-                                gempa memuat <Kode>sumber</Kode> dan <Kode>data</Kode>. Pencarian wilayah hanya memuat{' '}
-                                <Kode>data</Kode>, karena kode wilayahnya berasal dari Kepmendagri, bukan BMKG.
+                                Gempa terbaru, cuaca, dan kurs terbaru membungkus hasilnya dalam empat kunci ini.
+                                Riwayat gempa, JISDOR, dan riwayat kurs memuat <Kode>sumber</Kode> dan <Kode>data</Kode>
+                                . Pencarian wilayah hanya memuat <Kode>data</Kode>, karena kode wilayahnya berasal dari
+                                Kepmendagri, bukan BMKG.
                             </p>
                             <DaftarRincian butir={bungkus} />
                         </Bagian>
 
-                        <Bagian id="gempa-terbaru" judul="Gempa terbaru" request="/api/gempa/terbaru">
+                        <Kelompok id="api-bmkg" judul="API BMKG">
+                            Prakiraan cuaca dan gempa dari BMKG. Cari kelurahan lewat nama, lalu pakai kodenya untuk
+                            meminta prakiraan cuaca.
+                        </Kelompok>
+
+                        <Bagian id="gempa-terbaru" judul="Gempa terbaru" tingkat={3} request="/api/gempa/terbaru">
                             <p className="mt-3 max-w-160">
                                 Gempa terbaru yang dilaporkan BMKG. Hasilnya disimpan sementara selama 1 menit, dan
                                 server memantau BMKG setiap 5 menit.
@@ -227,7 +297,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             <DaftarStatus butir={statusGempaTerbaru} />
                         </Bagian>
 
-                        <Bagian id="riwayat-gempa" judul="Riwayat gempa" request="/api/gempa">
+                        <Bagian id="riwayat-gempa" judul="Riwayat gempa" tingkat={3} request="/api/gempa">
                             <p className="mt-3 max-w-160">
                                 Gempa yang sudah tersimpan di server, yang terbaru lebih dulu. Satu halaman berisi 15
                                 gempa. Entri di <Kode>data.data</Kode> berbentuk sama seperti isi data pada gempa
@@ -267,7 +337,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             <DaftarStatus butir={statusRiwayat} />
                         </Bagian>
 
-                        <Bagian id="cari-wilayah" judul="Cari wilayah" request="/api/wilayah?q=">
+                        <Bagian id="cari-wilayah" judul="Cari wilayah" tingkat={3} request="/api/wilayah?q=">
                             <p className="mt-3 max-w-160">
                                 Mencari kelurahan atau desa menurut nama kelurahan, kecamatan, atau kota. Huruf besar
                                 dan kecil dianggap sama. Hasilnya berurutan menurut nama, lalu kode, 15 per halaman.
@@ -328,7 +398,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             <DaftarStatus butir={statusWilayah} />
                         </Bagian>
 
-                        <Bagian id="prakiraan-cuaca" judul="Prakiraan cuaca" request="/api/cuaca/{kode}">
+                        <Bagian id="prakiraan-cuaca" judul="Prakiraan cuaca" tingkat={3} request="/api/cuaca/{kode}">
                             <p className="mt-3 max-w-160">
                                 Prakiraan cuaca BMKG untuk satu kelurahan. <Kode>kode</Kode> diambil dari hasil
                                 pencarian wilayah. Hasilnya disimpan sementara selama 10 menit, jadi permintaan berulang
@@ -367,7 +437,7 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             <DaftarStatus butir={statusCuaca} />
                         </Bagian>
 
-                        <Bagian id="data-usang" judul="Data usang">
+                        <Bagian id="data-usang" judul="Data usang" tingkat={3}>
                             <p className="mt-3 max-w-160">
                                 Jika BMKG tidak bisa dihubungi, endpoint gempa terbaru dan cuaca tetap menjawab dengan
                                 salinan terakhir yang tersimpan. Respons seperti ini berstatus 200 dengan{' '}
@@ -383,6 +453,199 @@ export default function Dokumentasi({ baseUrl }: Props) {
                                 permintaan ke BMKG gagal, server menunggu 30 detik sebelum mencoba lagi untuk data yang
                                 sama.
                             </p>
+                        </Bagian>
+
+                        <Kelompok id="api-kurs" judul="API Kurs">
+                            JISDOR dan kurs transaksi dari Bank Indonesia. Server mengambil datanya sekali sehari pada
+                            hari kerja dan menyimpannya, jadi permintaan Anda tidak memanggil Bank Indonesia.
+                        </Kelompok>
+
+                        <Bagian id="jisdor" judul="JISDOR" tingkat={3} request="/api/jisdor">
+                            <p className="mt-3 max-w-160">
+                                Riwayat JISDOR, kurs acuan USD/IDR yang diterbitkan Bank Indonesia pada hari kerja. Yang
+                                terbaru lebih dulu, 15 per halaman. JISDOR hanya ada untuk USD.
+                            </p>
+                            <PanelCoba
+                                path="/api/jisdor"
+                                bidang={[
+                                    {
+                                        nama: 'page',
+                                        label: 'page (opsional)',
+                                        awal: '',
+                                        lokasi: 'query',
+                                        jenis: 'number',
+                                        petunjuk: '1',
+                                    },
+                                ]}
+                                baseUrl={baseUrl}
+                                contoh={contohJisdor}
+                                keteranganContoh={`${CONTOH_NYATA} Halaman pertama, dipotong: 2 dari ${jumlahJisdorContoh} entri. Array links dan alamat halaman tidak ditampilkan.`}
+                                tombol="Ambil JISDOR"
+                            />
+                            <Sub>Parameter</Sub>
+                            <DaftarRincian
+                                butir={[
+                                    {
+                                        nama: 'page',
+                                        tipe: 'integer, opsional',
+                                        keterangan:
+                                            'Nomor halaman, dimulai dari 1. Nilai yang tidak valid tidak menyebabkan galat.',
+                                    },
+                                ]}
+                            />
+                            <Sub>Isi data</Sub>
+                            <p className="mt-2 max-w-160">
+                                Bidang paginasi sama seperti riwayat gempa. Setiap entri di <Kode>data.data</Kode>{' '}
+                                berisi:
+                            </p>
+                            <DaftarRincian butir={bidangJisdor} />
+                            <Sub>Kode status</Sub>
+                            <DaftarStatus butir={statusJisdor} />
+                        </Bagian>
+
+                        <Bagian id="kurs-terbaru" judul="Kurs terbaru" tingkat={3} request="/api/kurs">
+                            <p className="mt-3 max-w-160">
+                                Kurs transaksi Bank Indonesia terbaru untuk 16 mata uang, satu baris per mata uang. Yang
+                                tampil adalah tanggal terakhir yang tersedia untuk tiap mata uang, jadi di akhir pekan
+                                atau hari libur Anda mendapat hari kerja terakhir.
+                            </p>
+                            <PanelCoba
+                                path="/api/kurs"
+                                bidang={[]}
+                                baseUrl={baseUrl}
+                                contoh={contohKursTerbaru}
+                                keteranganContoh={`${CONTOH_NYATA} Ditampilkan 3 dari ${jumlahKursContoh} mata uang.`}
+                                tombol="Ambil kurs terbaru"
+                            />
+                            <Sub>Isi data</Sub>
+                            <p className="mt-2 max-w-160">
+                                <Kode>data</Kode> berupa array, berurutan seperti daftar mata uang yang didukung. Setiap
+                                entri berisi:
+                            </p>
+                            <DaftarRincian butir={bidangKurs} />
+                            <Sub>Kode status</Sub>
+                            <DaftarStatus butir={statusKursTerbaru} />
+                        </Bagian>
+
+                        <Bagian id="riwayat-kurs" judul="Riwayat kurs" tingkat={3} request="/api/kurs/{mata_uang}">
+                            <p className="mt-3 max-w-160">
+                                Riwayat kurs transaksi untuk satu mata uang, yang terbaru lebih dulu, 15 per halaman.
+                                Batasi dengan rentang tanggal lewat <Kode>dari</Kode> dan <Kode>sampai</Kode>; kedua
+                                batas ikut dihitung.
+                            </p>
+                            <PanelCoba
+                                path="/api/kurs/{mata_uang}"
+                                bidang={[
+                                    {
+                                        nama: 'mata_uang',
+                                        label: 'mata_uang (wajib)',
+                                        awal: 'jpy',
+                                        lokasi: 'path',
+                                        jenis: 'text',
+                                        wajib: true,
+                                    },
+                                    {
+                                        nama: 'dari',
+                                        label: 'dari (opsional)',
+                                        awal: '2026-12-10',
+                                        lokasi: 'query',
+                                        jenis: 'text',
+                                        petunjuk: 'YYYY-MM-DD',
+                                    },
+                                    {
+                                        nama: 'sampai',
+                                        label: 'sampai (opsional)',
+                                        awal: '2026-12-14',
+                                        lokasi: 'query',
+                                        jenis: 'text',
+                                        petunjuk: 'YYYY-MM-DD',
+                                    },
+                                    {
+                                        nama: 'page',
+                                        label: 'page (opsional)',
+                                        awal: '',
+                                        lokasi: 'query',
+                                        jenis: 'number',
+                                        petunjuk: '1',
+                                    },
+                                ]}
+                                baseUrl={baseUrl}
+                                contoh={contohRiwayatKurs}
+                                keteranganContoh={`${CONTOH_NYATA} JPY dari 2026-12-10 sampai 2026-12-14. Array links dan alamat halaman tidak ditampilkan.`}
+                                tombol="Ambil riwayat kurs"
+                            />
+                            <Sub>Parameter</Sub>
+                            <DaftarRincian
+                                butir={[
+                                    {
+                                        nama: 'mata_uang',
+                                        tipe: 'string, wajib, di path',
+                                        keterangan:
+                                            'Salah satu dari 16 kode yang didukung. Huruf besar dan kecil dianggap sama.',
+                                    },
+                                    {
+                                        nama: 'dari',
+                                        tipe: 'string, YYYY-MM-DD, opsional',
+                                        keterangan: 'Hanya tanggal pada atau setelah ini.',
+                                    },
+                                    {
+                                        nama: 'sampai',
+                                        tipe: 'string, YYYY-MM-DD, opsional',
+                                        keterangan:
+                                            'Hanya tanggal pada atau sebelum ini. Tidak boleh lebih awal dari dari.',
+                                    },
+                                    {
+                                        nama: 'page',
+                                        tipe: 'integer, opsional',
+                                        keterangan: 'Nomor halaman, dimulai dari 1.',
+                                    },
+                                ]}
+                            />
+                            <Sub>Isi data</Sub>
+                            <p className="mt-2 max-w-160">
+                                Bidang paginasi sama seperti riwayat gempa. Setiap entri di <Kode>data.data</Kode>{' '}
+                                berbentuk sama seperti entri pada kurs terbaru.
+                            </p>
+                            <Sub>Kode status</Sub>
+                            <DaftarStatus butir={statusRiwayatKurs} />
+                        </Bagian>
+
+                        <Bagian id="membaca-kurs" judul="Membaca kurs" tingkat={3}>
+                            <Sub>Nominal</Sub>
+                            <p className="mt-2 max-w-160">
+                                <Kode>beli</Kode> dan <Kode>jual</Kode> dihargai per <Kode>nominal</Kode> unit mata uang
+                                asing. JPY dihargai per 100 yen, jadi <Kode>nominal</Kode>-nya 100, sedangkan mata uang
+                                lain per 1. Angkanya dikirim persis seperti di Bank Indonesia dan tidak dibagi. Untuk
+                                harga per 1 yen, bagi <Kode>beli</Kode> atau <Kode>jual</Kode> dengan{' '}
+                                <Kode>nominal</Kode>: 11367.99 dibagi 100 menjadi 113.6799.
+                            </p>
+                            <Sub>Angka berupa string</Sub>
+                            <p className="mt-2 max-w-160">
+                                Nilai uang dikirim sebagai string desimal, misalnya <Kode>"18330.88"</Kode>, supaya
+                                tidak ada digit yang hilang di klien. Ubah ke tipe desimal di sisi Anda sebelum
+                                menghitung.
+                            </p>
+                            <Sub>Hari kerja</Sub>
+                            <p className="mt-2 max-w-160">
+                                Bank Indonesia hanya menerbitkan kurs pada hari kerja, jadi tidak ada baris untuk Sabtu,
+                                Minggu, dan hari libur. JISDOR terbit sekitar pukul 15.15 WIB. Server mengambil data
+                                baru setiap hari kerja pukul 17.00 WIB.
+                            </p>
+                            <Sub>Usang</Sub>
+                            <p className="mt-2 max-w-160">
+                                Pada kurs terbaru, <Kode>usang</Kode> bernilai <Kode>true</Kode> jika pengambilan data
+                                terakhir dari Bank Indonesia gagal. Data yang tampil tetap yang tersimpan, tetapi
+                                mungkin belum memuat hari kerja terbaru. Riwayat JISDOR dan riwayat kurs tidak memuat
+                                penanda ini.
+                            </p>
+                            <Sub>Mata uang yang didukung</Sub>
+                            <ul className="mt-3 flex max-w-160 flex-wrap gap-2">
+                                {mataUangDidukung.map((kode) => (
+                                    <li key={kode}>
+                                        <Kode>{kode}</Kode>
+                                    </li>
+                                ))}
+                            </ul>
                         </Bagian>
 
                         <Bagian id="batas-laju" judul="Batas laju">
@@ -406,7 +669,8 @@ export default function Dokumentasi({ baseUrl }: Props) {
                             </p>
                             <div className="mt-4 grid max-w-160 gap-4">
                                 <KodeBlok json isi={contohGalat404} label="Contoh galat 404" />
-                                <KodeBlok json isi={contohGalat400} label="Contoh galat 400" />
+                                <KodeBlok json isi={contohGalat400} label="Contoh galat 400 pada pencarian wilayah" />
+                                <KodeBlok json isi={contohGalat400Tanggal} label="Contoh galat 400 pada tanggal" />
                             </div>
                         </Bagian>
 
@@ -421,7 +685,16 @@ export default function Dokumentasi({ baseUrl }: Props) {
                                 >
                                     BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)
                                 </a>
-                                . Proyek ini tidak berafiliasi dengan BMKG.
+                                . Data kurs bersumber dari{' '}
+                                <a
+                                    href="https://www.bi.go.id"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-tinta underline underline-offset-4 hover:decoration-2"
+                                >
+                                    Bank Indonesia
+                                </a>
+                                . Proyek ini tidak berafiliasi dengan BMKG maupun Bank Indonesia.
                             </p>
                         </footer>
                     </div>

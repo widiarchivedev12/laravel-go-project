@@ -7,5 +7,8 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	return inertia.Render("Dokumentasi", inertia.Props{"baseUrl": config.From(r).App.URL})
+	return inertia.Render("Dokumentasi", inertia.Props{
+		"nama":    "API Publik",
+		"baseUrl": config.From(r).App.URL,
+	})
 }

@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
+import { Judul } from './Judul';
 import { type Bidang, keteranganStatus } from './konten';
 import { KodeBlok } from './KodeBlok';
 import { TombolSalin } from './TombolSalin';
+import { Tingkat, type TingkatJudul } from './tingkat';
 
 type Hasil =
     | { tahap: 'diam' }
@@ -53,6 +55,7 @@ export function PanelCoba({ path, bidang, baseUrl, contoh, keteranganContoh, tom
     const [hasil, setHasil] = useState<Hasil>({ tahap: 'diam' });
     const kendali = useRef<AbortController | null>(null);
     const idDasar = useId();
+    const tingkatInduk = useContext(Tingkat);
 
     useEffect(() => () => kendali.current?.abort(), []);
 
@@ -88,7 +91,9 @@ export function PanelCoba({ path, bidang, baseUrl, contoh, keteranganContoh, tom
 
     return (
         <div className="mt-8">
-            <h3 className="text-base font-semibold">Coba langsung</h3>
+            <Judul tingkat={Math.min(tingkatInduk + 1, 5) as TingkatJudul} className="text-base font-semibold">
+                Coba langsung
+            </Judul>
             <p className="mt-1 text-sm text-redam">Permintaan dikirim ke server ini dan dihitung dalam batas laju.</p>
 
             <form onSubmit={(e) => void jalankan(e)} className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3">
