@@ -24,6 +24,10 @@ _Avoid_: Earthquake, kejadian
 Salinan data dari Sumber yang disimpan di database sebagai riwayat, sehingga data lama tetap bisa dibaca setelah Sumber berubah atau tidak bisa dihubungi.
 _Avoid_: Log, arsip, history
 
+**Usang**:
+Keadaan respons yang berisi Snapshot lama karena Sumber tidak dapat dihubungi, ditandai agar klien tahu data itu bukan yang terkini.
+_Avoid_: Stale, kedaluwarsa, cache lama
+
 ## Relationships
 
 - Sumber **BMKG** menyediakan **Prakiraan cuaca** dan **Gempa**
