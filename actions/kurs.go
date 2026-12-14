@@ -18,36 +18,79 @@ import (
 )
 
 const (
-	kunciKursGagal  = "kurs:sinkron:gagal"
-	ukuranBatchKurs = 500
+	kunciKursGagal    = "kurs:sinkron:gagal"
+	kunciKursBerhasil = "kurs:sinkron:berhasil"
+	ukuranBatchKurs   = 500
+
+	// Sync runs every weekday, so five days without a successful run covers a long weekend plus a missed run.
+	batasSinkronKursUsang = 5 * 24 * time.Hour
+	// The longest stretch BI publishes nothing is a Lebaran break of about ten days.
+	batasTanggalKursUsangHari = 14
 )
 
 func SinkronkanKurs(ctx context.Context, dari, sampai date.Date) error {
-	var galat []error
+	var galatJisdor, galatKurs []error
 
 	if err := sinkronkanJisdor(ctx, dari, sampai); err != nil {
-		galat = append(galat, fmt.Errorf("jisdor: %w", err))
+		galatJisdor = append(galatJisdor, fmt.Errorf("jisdor: %w", err))
 	}
 
 	for _, mataUang := range bi.MataUang {
 		if err := sinkronkanKursTransaksi(ctx, mataUang, dari, sampai); err != nil {
-			galat = append(galat, fmt.Errorf("%s: %w", mataUang, err))
+			galatKurs = append(galatKurs, fmt.Errorf("%s: %w", mataUang, err))
 		}
 	}
 
-	return errors.Join(galat...)
+	catatSinkronKurs(ctx, errors.Join(galatKurs...))
+
+	return errors.Join(append(galatJisdor, galatKurs...)...)
 }
 
 func SinkronkanKursTerjadwal(ctx context.Context) error {
 	hariIni := date.Today(ctx)
 
-	if err := SinkronkanKurs(ctx, hariIni.AddDays(-7), hariIni); err != nil {
+	return SinkronkanKurs(ctx, hariIni.AddDays(-7), hariIni)
+}
+
+// catatSinkronKurs records only the Kurs transaksi outcome, because /api/kurs does not serve JISDOR.
+func catatSinkronKurs(ctx context.Context, galat error) {
+	if galat != nil {
 		_ = cache.Put(ctx, kunciKursGagal, true, 72*time.Hour)
 
-		return err
+		return
 	}
 
-	return cache.Forget(ctx, kunciKursGagal)
+	_ = cache.Forget(ctx, kunciKursGagal)
+	_ = cache.Put(ctx, kunciKursBerhasil, date.Now(ctx), 30*24*time.Hour)
+}
+
+// kursUsang fails closed: an unreadable cache counts as stale.
+func kursUsang(ctx context.Context, terbaru []models.KursTransaksi, diambilPadaTerbaru time.Time) bool {
+	if gagal, err := cache.Has(ctx, kunciKursGagal); err != nil || gagal {
+		return true
+	}
+
+	terakhirBerhasil, ada, err := cache.Get[time.Time](ctx, kunciKursBerhasil)
+	if err != nil {
+		return true
+	}
+
+	if !ada {
+		terakhirBerhasil = diambilPadaTerbaru
+	}
+
+	if date.Now(ctx).Sub(terakhirBerhasil) > batasSinkronKursUsang {
+		return true
+	}
+
+	tanggalTerbaru := terbaru[0].Tanggal
+	for _, kurs := range terbaru {
+		if kurs.Tanggal.After(tanggalTerbaru) {
+			tanggalTerbaru = kurs.Tanggal
+		}
+	}
+
+	return tanggalTerbaru.DaysUntil(date.Today(ctx)) > batasTanggalKursUsangHari
 }
 
 func sinkronkanJisdor(ctx context.Context, dari, sampai date.Date) error {
@@ -114,11 +157,6 @@ func KursTerbaru(ctx context.Context) (Hasil[[]models.KursTransaksi], error) {
 		return slices.Index(bi.MataUang, a.MataUang) - slices.Index(bi.MataUang, b.MataUang)
 	})
 
-	usang, err := cache.Has(ctx, kunciKursGagal)
-	if err != nil {
-		usang = false
-	}
-
 	diambilPada := terbaru[0].DiambilPada
 	for _, kurs := range terbaru {
 		if kurs.DiambilPada.After(diambilPada) {
@@ -126,5 +164,5 @@ func KursTerbaru(ctx context.Context) (Hasil[[]models.KursTransaksi], error) {
 		}
 	}
 
-	return Hasil[[]models.KursTransaksi]{Data: terbaru, Usang: usang, DiambilPada: diambilPada}, nil
+	return Hasil[[]models.KursTransaksi]{Data: terbaru, Usang: kursUsang(ctx, terbaru, diambilPada), DiambilPada: diambilPada}, nil
 }

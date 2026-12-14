@@ -251,3 +251,61 @@ func TestPantauKursDijadwalkanHariKerja(t *testing.T) {
 
 	client.Command("schedule:list").AssertSuccessful().AssertOutputContains("pantau-kurs")
 }
+
+func TestSinkronkanKursGagalJisdorSajaTidakMenandaiKursUsang(t *testing.T) {
+	client := tests.New(t)
+	client.TravelTo(time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC))
+	normal := jawabanNormal(t)
+
+	pasangBI(t, client, func(req *httpclienttest.Request) httpclienttest.Answer {
+		if strings.HasSuffix(req.URL, "/getSubKursJisdor3") {
+			return httpclienttest.FailedConnection()
+		}
+
+		return normal(req)
+	})
+
+	if err := actions.SinkronkanKursTerjadwal(client.Context()); err == nil {
+		t.Fatal("kegagalan JISDOR harus tetap dilaporkan sebagai galat")
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", false)
+}
+
+func TestSinkronkanKursGagalKursTransaksiMenandaiUsang(t *testing.T) {
+	client := tests.New(t)
+	client.TravelTo(time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC))
+	normal := jawabanNormal(t)
+
+	pasangBI(t, client, func(req *httpclienttest.Request) httpclienttest.Answer {
+		if req.Data()["mts"] == "EUR" {
+			return httpclienttest.FailedConnection()
+		}
+
+		return normal(req)
+	})
+
+	if err := actions.SinkronkanKursTerjadwal(client.Context()); err == nil {
+		t.Fatal("harus gagal saat satu mata uang gagal")
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", true)
+}
+
+func TestKursImporBerhasilMenghapusPenandaGagal(t *testing.T) {
+	client := tests.New(t)
+	client.TravelTo(time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC))
+	pasangBI(t, client, jawabanNormal(t))
+
+	if err := cache.Put(client.Context(), "kurs:sinkron:gagal", true, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Command("kurs:impor --hari=30").AssertSuccessful()
+
+	if ada, _ := cache.Has(client.Context(), "kurs:sinkron:gagal"); ada {
+		t.Fatal("impor yang berhasil harus menghapus penanda gagal")
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", false)
+}

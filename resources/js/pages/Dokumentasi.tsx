@@ -634,9 +634,10 @@ export default function Dokumentasi({ nama, baseUrl }: Props) {
                             <Sub>Usang</Sub>
                             <p className="mt-2 max-w-160">
                                 Pada kurs terbaru, <Kode>usang</Kode> bernilai <Kode>true</Kode> jika pengambilan data
-                                terakhir dari Bank Indonesia gagal. Data yang tampil tetap yang tersimpan, tetapi
-                                mungkin belum memuat hari kerja terbaru. Riwayat JISDOR dan riwayat kurs tidak memuat
-                                penanda ini.
+                                terakhir dari Bank Indonesia gagal, jika sudah lima hari tanpa pengambilan yang
+                                berhasil, atau jika tanggal kurs terbaru lebih dari 14 hari yang lalu. Data yang tampil
+                                tetap yang tersimpan, tetapi mungkin belum memuat hari kerja terbaru. Riwayat JISDOR dan
+                                riwayat kurs tidak memuat penanda ini.
                             </p>
                             <Sub>Mata uang yang didukung</Sub>
                             <ul className="mt-3 flex max-w-160 flex-wrap gap-2">

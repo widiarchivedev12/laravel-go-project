@@ -63,6 +63,7 @@ func TestJisdorBerpaginasiTerbaruDulu(t *testing.T) {
 
 func TestKursTerbaruMemuatTanggalTerakhirPerMataUang(t *testing.T) {
 	client := tests.New(t)
+	client.TravelTo(time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC))
 	buatKursTransaksi(t, client, "EUR", "2026-12-10", "19813.85", 1)
 	buatKursTransaksi(t, client, "USD", "2026-12-11", "18323.00", 1)
 	buatKursTransaksi(t, client, "USD", "2026-12-14", "18330.88", 1)
@@ -169,4 +170,59 @@ func TestRiwayatKursHalamanTidakValid(t *testing.T) {
 	client.GetJSON("/api/kurs/usd?page=abc").AssertOK()
 	client.GetJSON("/api/jisdor?page=0").AssertOK()
 	client.GetJSON("/api/jisdor?page=abc").AssertOK()
+}
+
+func TestKursTerbaruUsangSaatSinkronBerhasilTerakhirTerlaluLama(t *testing.T) {
+	client := tests.New(t)
+	sekarang := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	client.TravelTo(sekarang)
+	buatKursTransaksi(t, client, "USD", "2026-12-14", "18330.88", 1)
+
+	if err := cache.Put(client.Context(), "kurs:sinkron:berhasil", sekarang.Add(-6*24*time.Hour), 30*24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", true)
+}
+
+func TestKursTerbaruTidakUsangSaatSinkronBaruWalauDataLamaKarenaLibur(t *testing.T) {
+	client := tests.New(t)
+	sekarang := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	client.TravelTo(sekarang)
+	buatKursTransaksi(t, client, "USD", "2026-12-02", "18330.88", 1)
+
+	if err := cache.Put(client.Context(), "kurs:sinkron:berhasil", sekarang.Add(-time.Hour), 30*24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", false)
+}
+
+func TestKursTerbaruUsangSaatTanggalTerbaruLebihDariDuaMingguMeskipSinkronBaru(t *testing.T) {
+	client := tests.New(t)
+	sekarang := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	client.TravelTo(sekarang)
+	buatKursTransaksi(t, client, "USD", "2026-11-20", "18330.88", 1)
+
+	if err := cache.Put(client.Context(), "kurs:sinkron:berhasil", sekarang.Add(-time.Hour), 30*24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", true)
+}
+
+func TestKursTerbaruUsangSaatTanpaCatatanSinkronDanDataDiambilEnamHariLalu(t *testing.T) {
+	client := tests.New(t)
+	sekarang := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	client.TravelTo(sekarang)
+
+	_, err := factories.KursTransaksi.Create(client.Context(), func(k *models.KursTransaksi) {
+		k.Tanggal = tanggal(t, "2026-12-14")
+		k.DiambilPada = sekarang.Add(-6 * 24 * time.Hour)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON("/api/kurs").AssertOK().AssertJSONPath("usang", true)
 }

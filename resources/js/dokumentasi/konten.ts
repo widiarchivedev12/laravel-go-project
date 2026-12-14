@@ -104,7 +104,7 @@ export const bungkus: Rincian[] = [
         nama: 'usang',
         tipe: 'boolean',
         keterangan:
-            'true jika data berasal dari salinan tersimpan karena sumbernya tidak terjangkau. Untuk kurs, artinya sinkronisasi terakhir gagal.',
+            'true jika data berasal dari salinan tersimpan karena sumbernya tidak terjangkau. Untuk kurs, artinya sinkronisasi terakhir gagal atau datanya lama tidak diperbarui.',
     },
     {
         nama: 'diambil_pada',
