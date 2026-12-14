@@ -19,6 +19,11 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 
 	s.Call("pantau-gempa", PantauGempa).EveryFiveMinutes().WithoutOverlappingFor(time.Minute)
 	s.Call("pangkas-snapshot-cuaca", PangkasSnapshotCuaca).Daily()
+	s.Call("pantau-kurs", PantauKurs).DailyAt("10:00").Weekdays().WithoutOverlappingFor(10 * time.Minute)
+}
+
+func PantauKurs(ctx context.Context) error {
+	return actions.SinkronkanKursTerjadwal(ctx)
 }
 
 func PantauGempa(ctx context.Context) error {
