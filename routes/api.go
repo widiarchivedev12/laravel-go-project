@@ -8,10 +8,12 @@ import (
 
 	"app/handlers/gempa"
 	"app/handlers/gempa/terbaru"
+	"app/handlers/wilayah"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
+	route.Get("/wilayah", wilayah.Index)
 	route.Get("/gempa", gempa.Index)
 	route.Get("/gempa/terbaru", terbaru.Show)
 }
