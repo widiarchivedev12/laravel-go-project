@@ -1,6 +1,23 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/db"
+)
+
+type SnapshotCuaca struct {
+	ID          int64                   `json:"-"`
+	KodeWilayah string                  `json:"kode_wilayah"`
+	Data        db.JSON[PrakiraanCuaca] `json:"data"`
+	DiambilPada time.Time               `json:"diambil_pada"`
+	CreatedAt   time.Time               `json:"-"`
+	UpdatedAt   time.Time               `json:"-"`
+}
+
+func (SnapshotCuaca) TableName() string {
+	return "snapshot_cuaca"
+}
 
 type PrakiraanCuaca struct {
 	Lokasi    LokasiCuaca     `json:"lokasi"`
